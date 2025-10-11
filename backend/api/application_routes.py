@@ -87,3 +87,35 @@ async def approve_application(application_id: str, current_user = Depends(get_cu
     }).execute()
 
     return {"message": "Application approved"}
+
+
+# ------------------------------
+# ✅ ここから“追加”分（必要最小限）
+# Bさんのプロフィール「受けた依頼」表示用API
+# /applications/helped_posts/{user_id}
+# ------------------------------
+@router.get("/helped_posts/{user_id}")
+async def get_helped_posts(user_id: str, current_user = Depends(get_current_user)):
+    """
+    指定user_id（=応募者）の「受けた依頼(Post一覧)」を返す。
+    - 認可: 自分自身の一覧のみ取得可（必要に応じて緩めてもOK）
+    """
+    if user_id != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    db = get_db()
+
+    # 応募済みのpost_id一覧を取得
+    apps = db.table("applications").select("post_id").eq("applicant_id", user_id).execute()
+    app_rows = apps.data or []
+    post_ids = [row["post_id"] for row in app_rows]
+
+    if not post_ids:
+        return []
+
+    # 対象Postを取得（必要ならownerのプロファイルもjoin可能）
+    posts = db.table("posts").select("""
+        *
+    """).in_("id", post_ids).order("created_at", desc=True).execute()
+
+    return posts.data or []

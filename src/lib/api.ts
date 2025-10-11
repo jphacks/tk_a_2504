@@ -1,7 +1,10 @@
 import { getAuthHeaders } from './auth';
 import type { Post, PostFilters, Application, Message, AIRecommendation, AIWritingSuggestion, Profile } from '../types';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+export const API_URL =
+  import.meta.env.DEV
+    ? "/api"   // ← 開発中はViteのプロキシ
+    : (import.meta.env.VITE_API_URL || "https://your-prod-api.example.com");
 
 export async function fetchPosts(filters: PostFilters = {}): Promise<Post[]> {
   const params = new URLSearchParams();
@@ -78,18 +81,19 @@ export async function fetchGenres() {
   return await response.json();
 }
 
-export async function applyToPost(postId: string, message: string): Promise<Application> {
-  const response = await fetch(`${API_URL}/applications/posts/${postId}/apply`, {
+export async function applyToPost(postId: string, message: string) {
+  const res = await fetch(`${API_URL}/applications/posts/${postId}/apply`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({ message }),
   });
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.detail || 'Failed to apply');
+  if (!res.ok) {
+    const text = await res.text(); // ← JSONじゃない場合も拾う
+    // 500の時は text に "Internal Server Error" などが入る
+    throw new Error(text || `HTTP ${res.status}`);
   }
-  return await response.json();
+  return res.json();
 }
 
 export async function fetchApplications(postId: string): Promise<Application[]> {
@@ -252,4 +256,32 @@ export async function exchangeItem(itemId: string) {
     throw new Error(e.detail || 'Failed to exchange item');
   }
   return await response.json();
+}
+
+export async function fetchMyMatches() {
+  const res = await fetch(`${API_URL}/me/matches`, { headers: getAuthHeaders() });
+  if (!res.ok) throw new Error('Failed to fetch matches');
+  return await res.json();
+}
+
+export async function fetchNotifications() {
+  const res = await fetch(`${API_URL}/me/notifications`, { headers: getAuthHeaders() });
+  if (!res.ok) throw new Error('Failed to fetch notifications');
+  return await res.json();
+}
+
+export async function readNotification(notifId: string) {
+  const res = await fetch(`${API_URL}/me/notifications/${notifId}/read`, {
+    method: 'POST',
+    headers: getAuthHeaders()
+  });
+  if (!res.ok) throw new Error('Failed to mark as read');
+}
+
+export async function fetchUserApplications(userId: string) {
+  const res = await fetch(`${API_URL}/users/${userId}/applications`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error('Failed to fetch applications');
+  return await res.json();
 }

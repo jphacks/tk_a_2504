@@ -50,6 +50,18 @@ async def send_message(post_id: str, message: MessageCreate, current_user = Depe
     }
 
     result = db.table("messages").insert(msg_data).execute()
+
+    # メッセージ送信時の通知（相手へ）
+    peer_id = post_owner if current_user["id"] == helper else helper
+    db.table("notifications").insert({
+        "user_id": peer_id,
+        "type": "new_message",
+        "title": "新着メッセージ",
+        "body": message.text[:100] if message.text else "",
+        "ref_kind": "post",
+        "ref_id": post_id,
+    }).execute()
+
     return result.data[0]
 
 @router.post("/{post_id}/complete")

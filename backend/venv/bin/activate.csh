@@ -8,11 +8,11 @@ alias deactivate 'test $?_OLD_VIRTUAL_PATH != 0 && setenv PATH "$_OLD_VIRTUAL_PA
 # Unset irrelevant variables.
 deactivate nondestructive
 
-setenv VIRTUAL_ENV "/Users/sakura/tk_a_2504/backend/venv"
+# Environment setup
+setenv VIRTUAL_ENV "/Users/saeis/tk_a_2504/backend/venv"
 
 set _OLD_VIRTUAL_PATH="$PATH"
 setenv PATH "$VIRTUAL_ENV/bin:$PATH"
-
 
 set _OLD_VIRTUAL_PROMPT="$prompt"
 
@@ -24,3 +24,4 @@ endif
 alias pydoc python -m pydoc
 
 rehash
+

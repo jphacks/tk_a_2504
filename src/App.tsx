@@ -6,13 +6,15 @@ import { MapPage } from './pages/MapPage';
 import { PostDetail } from './pages/PostDetail';
 import { PostEditor } from './pages/PostEditor';
 import { Chat } from './pages/Chat';
+import { Profile } from './pages/Profile';
 
 type View =
   | { type: 'home' }
   | { type: 'map' }
   | { type: 'detail'; postId: string }
   | { type: 'editor' }
-  | { type: 'chat'; postId: string };
+  | { type: 'chat'; postId: string }
+  | { type: 'profile' };
 
 function App() {
   const [view, setView] = useState<View>({ type: 'home' });
@@ -63,7 +65,7 @@ function App() {
       <Header
         onAuthClick={() => setAuthModalOpen(true)}
         onCreateClick={handleCreateClick}
-        onProfileClick={() => alert('プロフィール機能は開発中です')}
+        onProfileClick={() => setView({ type: 'profile' })}
         currentPath={getCurrentPath()}
         onNavigate={handleNavigate}
       />
@@ -71,6 +73,9 @@ function App() {
       <main className="pb-12">
         {view.type === 'home' && <HomeTimeline onPostClick={handlePostClick} />}
         {view.type === 'map' && <MapPage onPostClick={handlePostClick} />}
+        {view.type === 'profile' && (
+          <Profile onBack={() => setView({ type: 'home' })} />
+        )}
         {view.type === 'detail' && (
           <PostDetail
             postId={view.postId}

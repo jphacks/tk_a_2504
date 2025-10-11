@@ -7,6 +7,7 @@ from config import settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+
 @router.post("/register", response_model=Token)
 async def register(user: UserCreate):
     db = get_db()
@@ -18,7 +19,9 @@ async def register(user: UserCreate):
 
     # --- パスワードハッシュ化 ---
     try:
-        password_hash = get_password_hash(user.password)
+        # bcrypt の仕様により 72 バイトを超えるとエラーになるのでカット
+        safe_password = user.password[:72]
+        password_hash = get_password_hash(safe_password)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Password hash failed: {str(e)}")
 

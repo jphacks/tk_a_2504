@@ -1,7 +1,7 @@
 import { getAuthHeaders } from './auth';
 import type { Post, PostFilters, Application, Message, AIRecommendation, AIWritingSuggestion, Profile } from '../types';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export async function fetchPosts(filters: PostFilters = {}): Promise<Post[]> {
   const params = new URLSearchParams();
@@ -161,24 +161,7 @@ export async function submitRating(
 }
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
-  const response = await fetch(`${API_URL}/profiles/${userId}`,
-    {
-      headers: getAuthHeaders(),
-    }
-  );
-
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error('Failed to fetch profile');
-  return await response.json();
-}
-
-export async function fetchUserPosts(userId: string): Promise<Post[]> {
-  const response = await fetch(`${API_URL}/users/${userId}/posts`, {
-    headers: getAuthHeaders(),
-  });
-
-  if (!response.ok) throw new Error('Failed to fetch user posts');
-  return await response.json();
+  return null;
 }
 
 export async function fetchAIRecommendations(): Promise<AIRecommendation[]> {
@@ -203,53 +186,5 @@ export async function fetchAIWritingSuggestions(
   });
 
   if (!response.ok) throw new Error('Failed to get AI suggestions');
-  return await response.json();
-}
-
-export async function fetchUserRatings(userId: string) {
-  const response = await fetch(`${API_URL}/users/${userId}/ratings`, {
-    headers: getAuthHeaders(),
-  });
-  if (!response.ok) throw new Error('Failed to fetch ratings');
-  return await response.json();
-}
-
-export async function fetchUserBadges(userId: string) {
-  const response = await fetch(`${API_URL}/users/${userId}/badges`, {
-    headers: getAuthHeaders(),
-  });
-  if (!response.ok) throw new Error('Failed to fetch badges');
-  return await response.json();
-}
-
-export async function fetchHelpedPosts(userId: string) {
-  const response = await fetch(`${API_URL}/users/${userId}/helped_posts`, {
-    headers: getAuthHeaders(),
-  });
-  if (!response.ok) throw new Error('Failed to fetch helped posts');
-  return await response.json();
-}
-
-export async function fetchShopItems() {
-  const response = await fetch(`${API_URL}/shop/items`, { headers: getAuthHeaders() });
-  if (!response.ok) throw new Error('Failed to fetch shop items');
-  return await response.json();
-}
-
-export async function fetchMyItems() {
-  const response = await fetch(`${API_URL}/shop/me/items`, { headers: getAuthHeaders() });
-  if (!response.ok) throw new Error('Failed to fetch my items');
-  return await response.json();
-}
-
-export async function exchangeItem(itemId: string) {
-  const response = await fetch(`${API_URL}/shop/items/${itemId}/exchange`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-  });
-  if (!response.ok) {
-    const e = await response.json();
-    throw new Error(e.detail || 'Failed to exchange item');
-  }
   return await response.json();
 }

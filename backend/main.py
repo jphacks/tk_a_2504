@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api import auth_routes, post_routes, application_routes, chat_routes, ai_routes, genre_routes, user_routes, shop_routes
+from api import auth_routes, post_routes, application_routes, chat_routes, ai_routes, genre_routes
 
 app = FastAPI(title="TasukeAi API", version="1.0.0")
 
@@ -18,8 +18,6 @@ app.include_router(application_routes.router)
 app.include_router(chat_routes.router)
 app.include_router(ai_routes.router)
 app.include_router(genre_routes.router)
-app.include_router(user_routes.router)
-app.include_router(shop_routes.router)
 
 @app.get("/")
 async def root():

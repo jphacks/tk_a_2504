@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { fetchPosts } from '../lib/api';
 import { PostCard } from '../components/PostCard';
 import type { Post } from '../types';
+import GoogleMapComponent from '../components/GoogleMapComponent';
 
 interface MapPageProps {
   onPostClick: (postId: string) => void;
@@ -24,16 +25,7 @@ export function MapPage({ onPostClick }: MapPageProps) {
             <h2 className="text-xl font-bold text-gray-900">対面依頼マップ</h2>
           </div>
 
-          <div className="bg-gradient-to-br from-blue-50 to-teal-50 rounded-xl p-8 flex items-center justify-center h-[400px]">
-            <div className="text-center">
-              <MapPin className="w-16 h-16 text-blue-400 mx-auto mb-4" />
-              <p className="text-gray-600">
-                地図機能は開発中です
-                <br />
-                MapLibre GL JSを統合予定
-              </p>
-            </div>
-          </div>
+          <GoogleMapComponent posts={posts} onPostClick={onPostClick} />
 
           <div className="mt-6">
             <p className="text-sm text-gray-600">

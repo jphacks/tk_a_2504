@@ -26,14 +26,16 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
   const [applicationMessage, setApplicationMessage] = useState('');
   const [applying, setApplying] = useState(false);
 
+  // 投稿とユーザー情報を取得
   useEffect(() => {
-    fetchPostById(postId).then(setPost);
-    getCurrentUser().then(setUser);
+    fetchPostById(postId).then(setPost).catch(console.error);
+    getCurrentUser().then(setUser).catch(console.error);
   }, [postId]);
 
+  // 応募情報を取得（投稿主のみ）
   useEffect(() => {
     if (post && user && post.owner_id === user.user.id) {
-      fetchApplications(postId).then(setApplications);
+      fetchApplications(postId).then(setApplications).catch(console.error);
     }
   }, [post, user, postId]);
 
@@ -67,6 +69,7 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
     }
   };
 
+  // ✅ postがまだ取得されていない場合は安全にスキップ
   if (!post) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
@@ -75,8 +78,9 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
     );
   }
 
-  const totalReward = post.min_reward + post.extra_reward;
-  const isOwner = user?.user.id === post.owner_id;
+  // ✅ userが未ロードでも安全にアクセス
+  const totalReward = (post.min_reward || 0) + (post.extra_reward || 0);
+  const isOwner = user?.user?.id === post.owner_id;
   const canChat = post.status === 'MATCHED' || post.status === 'IN_PROGRESS';
 
   return (
@@ -96,7 +100,7 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
               post.owner?.icon_url ||
               `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.owner_id}`
             }
-            alt={post.owner?.name}
+            alt={post.owner?.name || 'ユーザーアイコン'}
             className="w-16 h-16 rounded-full bg-gray-100"
           />
 
@@ -106,11 +110,11 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
             <div className="flex items-center gap-4 text-sm text-gray-600">
               <span className="flex items-center gap-1">
                 <UserIcon className="w-4 h-4" />
-                {post.owner?.name}
+                {post.owner?.name || '不明なユーザー'}
               </span>
               <span className="flex items-center gap-1">
                 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                信頼Lv.{post.owner?.trust_level}
+                信頼Lv.{post.owner?.trust_level ?? 0}
               </span>
             </div>
           </div>
@@ -129,11 +133,11 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
             <p className="text-gray-700 whitespace-pre-wrap">{post.description}</p>
           </div>
 
-          {post.genres && post.genres.length > 0 && (
+          {Array.isArray(post.genres) && post.genres.length > 0 && (
             <div>
               <h2 className="font-semibold text-gray-900 mb-2">ジャンル</h2>
               <div className="flex flex-wrap gap-2">
-                {post.genres.map(genre => (
+                {post.genres.map((genre) => (
                   <span
                     key={genre.id}
                     className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm font-medium"
@@ -173,12 +177,13 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
             )}
           </div>
 
+          {/* --- 応募フォーム --- */}
           {post.status === 'OPEN' && !isOwner && (
             <div className="border-t border-gray-200 pt-6">
               <h2 className="font-semibold text-gray-900 mb-3">応募する</h2>
               <textarea
                 value={applicationMessage}
-                onChange={e => setApplicationMessage(e.target.value)}
+                onChange={(e) => setApplicationMessage(e.target.value)}
                 placeholder="応募メッセージを入力してください..."
                 rows={4}
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 mb-3"
@@ -193,7 +198,8 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
             </div>
           )}
 
-          {canChat && !isOwner && (
+          {/* --- チャットボタン --- */}
+          {canChat && !isOwner && post?.id && (
             <button
               onClick={() => onChatClick(post.id)}
               className="w-full flex items-center justify-center gap-2 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 transition-colors"
@@ -203,13 +209,14 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
             </button>
           )}
 
+          {/* --- 応募者リスト（依頼主） --- */}
           {isOwner && applications.length > 0 && (
             <div className="border-t border-gray-200 pt-6">
               <h2 className="font-semibold text-gray-900 mb-3">
                 応募者一覧 ({applications.length}件)
               </h2>
               <div className="space-y-3">
-                {applications.map(app => (
+                {applications.map((app) => (
                   <div key={app.id} className="p-4 bg-gray-50 rounded-xl">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-3">
@@ -224,7 +231,7 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
                         <div>
                           <p className="font-medium text-gray-900">{app.applicant?.name}</p>
                           <p className="text-sm text-gray-600">
-                            信頼Lv.{app.applicant?.trust_level}
+                            信頼Lv.{app.applicant?.trust_level ?? 0}
                           </p>
                         </div>
                       </div>
@@ -249,7 +256,8 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
             </div>
           )}
 
-          {canChat && isOwner && (
+          {/* --- 依頼主のチャットボタン --- */}
+          {canChat && isOwner && post?.id && (
             <button
               onClick={() => onChatClick(post.id)}
               className="w-full flex items-center justify-center gap-2 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 transition-colors"

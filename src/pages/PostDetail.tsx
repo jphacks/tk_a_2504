@@ -34,7 +34,8 @@ export function PostDetail({ postId, onBack, onChatClick, onAuthRequired }: Post
 
   // 応募情報を取得（投稿主のみ）
   useEffect(() => {
-    if (post && user && post.owner_id === user.user.id) {
+    console.log("DEBUG:", { post, user });
+    if (post && user?.user?.id && post.owner_id === user.user.id) {
       fetchApplications(postId).then(setApplications).catch(console.error);
     }
   }, [post, user, postId]);

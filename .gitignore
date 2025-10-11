@@ -16,6 +16,7 @@ dist-ssr
 # ---- VSCode / IDE ----
 .vscode/*
 !.vscode/extensions.json
+!.vscode/tasks.json
 .idea
 .DS_Store
 *.suo
@@ -25,13 +26,13 @@ dist-ssr
 *.sw?
 
 # ---- Environment ----
-.env
+.env*
 
 # ---- Python ----
 # 仮想環境
 venv/
 # Pythonバイトコードキャッシュ
-__pycache__/
+**/__pycache__/
 *.pyc
 *.pyo
 *.pyd
@@ -49,6 +50,10 @@ var/
 *.egg-info/
 .installed.cfg
 *.egg
+*.whl
 
 # ---- Mac OS ----
 *.DS_Store
+.AppleDouble
+.LSOverride
+

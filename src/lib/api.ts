@@ -223,7 +223,8 @@ export async function fetchUserBadges(userId: string) {
 }
 
 export async function fetchHelpedPosts(userId: string) {
-  const response = await fetch(`${API_URL}/users/${userId}/helped_posts`, {
+  // ✅ 呼び先を /applications 側の新APIに変更
+  const response = await fetch(`${API_URL}/applications/helped_posts/${userId}`, {
     headers: getAuthHeaders(),
   });
   if (!response.ok) throw new Error('Failed to fetch helped posts');

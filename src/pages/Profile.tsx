@@ -267,19 +267,42 @@ export function Profile({ onBack, onChatClick, onEdit }: ProfileProps) {
                     <div>
                         <h3 className="text-lg font-semibold mb-4">受けた依頼 ({helped.length})</h3>
                         {helped.length === 0 ? (
-                            <div className="text-gray-600">まだヘルプしていません</div>
+                        <div className="text-gray-600">まだヘルプしていません</div>
                         ) : (
-                            <div className="space-y-4">
-                                {helped.map((p) => (
-                                    <div key={p.id} className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="font-semibold">{p.title}</div>
-                                        <div className="text-sm text-gray-500">{new Date(p.created_at).toLocaleString()}</div>
+                        <div className="space-y-4">
+                            {helped.map((p) => {
+                            // サーバの状態名に合わせて条件を調整。今は「常にボタン表示」にして確実に遷移できるようにする
+                            const canChat = true; // もし制御したければ: ['MATCHED','IN_PROGRESS','COMPLETED'].includes(p.status)
+
+                            return (
+                                <div key={p.id} className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                    <div className="font-semibold">{p.title}</div>
+                                    <div className="text-sm text-gray-500">
+                                        {new Date(p.created_at).toLocaleString()}
                                     </div>
-                                ))}
-                            </div>
+                                    </div>
+                                    <div className="text-right">
+                                    <div className="text-xs text-gray-500 mb-2">状態: {p.status}</div>
+                                    {canChat && (
+                                        <button
+                                        className="px-3 py-1 bg-teal-600 text-white rounded"
+                                        onClick={() => onChatClick(p.id)}
+                                        title="チャットを開く"
+                                        >
+                                        チャットを開く
+                                        </button>
+                                    )}
+                                    </div>
+                                </div>
+                                </div>
+                            );
+                            })}
+                        </div>
                         )}
                     </div>
-                )}
+                    )}
 
                 {activeTab === 'ratings' && (
                     <div>

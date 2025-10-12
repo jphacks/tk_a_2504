@@ -38,20 +38,37 @@ async def apply_to_post(post_id: str, application: ApplicationCreate, current_us
         if getattr(ex_res, "data", None):
             raise HTTPException(status_code=409, detail="Already applied")
 
-        # 4) 応募作成
+                # 4) 挿入
         ins_res = db.table("applications").insert({
             "post_id": post_id,
             "applicant_id": current_user["id"],
             "message": getattr(application, "message", None),
-            # 即時マッチ仕様なので最初から APPROVED にしてしまう（次の更新でも上書き）
-            "status": "APPROVED",
         }).execute()
         if getattr(ins_res, "error", None):
             raise HTTPException(status_code=400, detail=f"DB error(applications insert): {ins_res.error}")
         rows = getattr(ins_res, "data", None) or []
         if not rows:
             raise HTTPException(status_code=500, detail="Insert returned no rows")
-        app_row = rows[0]
+
+        # 🔔 投稿者に即時通知（承認不要）
+        db.table("notifications").insert({
+            "user_id": post["owner_id"],
+            "type": "application_received",
+            "title": "新しい応募がありました",
+            "body": "応募メッセージを確認してチャットを開始できます。",
+            "ref_kind": "post",
+            "ref_id": post_id,
+        }).execute()
+
+        # 💬 チャット（post_id で 1:1 想定）を作成 or 既存チェック
+        chat_existing = db.table("chats").select("id").eq("post_id", post_id).maybe_single().execute()
+        if not chat_existing.data:
+            db.table("chats").insert({
+                "post_id": post_id,
+                "helper_id": current_user["id"]  # 応募者
+            }).execute()
+
+        return rows[0]
 
         # 5) 投稿者へ通知（応募が来たことを即時通知）
         applicant_name = (current_user.get("name") or current_user.get("email") or "ユーザー")

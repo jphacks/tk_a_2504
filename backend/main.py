@@ -4,13 +4,6 @@ from api import auth_routes, post_routes, application_routes, chat_routes, ai_ro
 
 app = FastAPI(title="TasukeAi API", version="1.0.0")
 
-# フロントのオリジンを許可
-origins = [
-    "http://localhost:5173",  # Vite
-    # 必要なら他のオリジンも追加
-]
-
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:3000"],

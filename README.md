@@ -1,3 +1,5 @@
+https://drive.google.com/file/d/1u43jzhp5B69SQ07abxarvNS0rgrlltRw/view?usp=drivesdk
+
 # TasukeAi - 助け合いWebアプリ
 
 お金ではなく"想い"でつながる助け合いプラットフォーム。AI推薦とAIライティング支援を搭載したプロトタイプ。

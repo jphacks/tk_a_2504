@@ -92,4 +92,9 @@ TasukeAiは、「助けたい人」と「助けてほしい人」がつながる
 * ポイント（アプリ内通貨）による助け合い循環システム
   金銭ではなく感謝を循環させるための報酬設計を独自に構築。
   依頼・応募・完了に応じてポイントをやり取りできる仕組みを設計。
-* 特に力を入れた部分をファイルリンク、またはcommit_idを記載してください。
+  
+#### 特に力を入れた部分をファイルリンク
+* application_routes.py (サービスのコアワークフローを実装しているファイル)
+  https://github.com/jphacks/tk_a_2504/blob/main/backend/api/application_routes.py
+* chat_routes.py (チャット・メッセージ送受信、依頼完了〜評価の処理を実装しているファイル)
+  https://github.com/jphacks/tk_a_2504/blob/main/backend/api/chat_routes.py

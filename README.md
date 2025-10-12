@@ -2,7 +2,7 @@
 ![スクリーンショット 2025-10-12 12 50 25](https://github.com/user-attachments/assets/b269f4f3-b07e-440a-8d79-837776997f73)
 
 ## 動画
-https://drive.google.com/file/d/1u43jzhp5B69SQ07abxarvNS0rgrlltRw/view?usp=drivesdk
+https://drive.google.com/file/d/1ZwKQRywOXKIuOMu2OKf7HBGXFkJ9sqsX/view?usp=drivesdk
 
 ## 製品概要
 ### 背景(製品開発のきっかけ、課題等）

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Heart, Plus, User, LogOut, Coins } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getCurrentUser, signOut } from '../lib/auth';
+import { fetchProfile } from '../lib/api';
 import type { AuthResponse, NotificationRow } from '../types';
 import type { RealtimePostgresInsertPayload } from '@supabase/supabase-js';
 
@@ -43,6 +44,7 @@ export function Header({
   onNavigate,
 }: HeaderProps) {
   const [user, setUser] = useState<AuthResponse | null>(null);
+  const [profile, setProfile] = useState<any | null>(null);
   const [notifCount, setNotifCount] = useState<number>(0);
 
   // ログインユーザー取得
@@ -59,6 +61,23 @@ export function Header({
       mounted = false;
     };
   }, []);
+
+  // fetch full profile (to get latest points) when we have user id
+  useEffect(() => {
+    let mounted = true;
+    const myId = getUserIdSafe(user);
+    if (!myId) return;
+    (async () => {
+      try {
+        const p = await fetchProfile(myId).catch(() => null);
+        if (!mounted) return;
+        setProfile(p);
+      } catch {
+        if (mounted) setProfile(null);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [user]);
 
   // userId をメモ化（キャストなし）
   const myId = useMemo<string | null>(() => getUserIdSafe(user), [user]);
@@ -142,7 +161,7 @@ export function Header({
                 <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 rounded-lg">
                   <Coins className="w-5 h-5 text-amber-600" />
                   <span className="font-semibold text-amber-900">
-                    {user?.profile?.points ?? 0} pt
+                    {profile?.points ?? user?.profile?.points ?? 0} pt
                   </span>
                 </div>
 

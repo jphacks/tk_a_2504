@@ -74,7 +74,10 @@ function App() {
         {view.type === 'home' && <HomeTimeline onPostClick={handlePostClick} />}
         {view.type === 'map' && <MapPage onPostClick={handlePostClick} />}
         {view.type === 'profile' && (
-          <Profile onBack={() => setView({ type: 'home' })} />
+          <Profile
+            onBack={() => setView({ type: 'home' })}
+            onChatClick={(postId) => setView({ type: 'chat', postId })}
+          />
         )}
         {view.type === 'detail' && (
           <PostDetail

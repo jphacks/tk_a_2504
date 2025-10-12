@@ -147,3 +147,16 @@ export interface PostFilters {
   radiusKm?: number;
   sort?: 'new' | 'deadline' | 'reward';
 }
+
+// 既存の export 群に追加
+export type NotificationRow = {
+  id: string;
+  user_id: string;
+  type: string;
+  title: string | null;
+  body: string | null;
+  ref_kind?: string | null;
+  ref_id?: string | null;
+  is_read: boolean;
+  created_at: string; // ISO8601
+};

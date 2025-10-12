@@ -1,5 +1,6 @@
 import { getAuthHeaders } from './auth';
 import type { Post, PostFilters, Application, Message, AIRecommendation, AIWritingSuggestion, Profile } from '../types';
+import type { NotificationRow } from '../types';
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -223,7 +224,8 @@ export async function fetchUserBadges(userId: string) {
 }
 
 export async function fetchHelpedPosts(userId: string) {
-  const response = await fetch(`${API_URL}/users/${userId}/helped_posts`, {
+  // ✅ 呼び先を /applications 側の新APIに変更
+  const response = await fetch(`${API_URL}/applications/helped_posts/${userId}`, {
     headers: getAuthHeaders(),
   });
   if (!response.ok) throw new Error('Failed to fetch helped posts');
@@ -253,3 +255,34 @@ export async function exchangeItem(itemId: string) {
   }
   return await response.json();
 }
+
+export async function fetchNotifications(): Promise<NotificationRow[]> {
+  const res = await fetch('/api/notifications', {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+  const data = (await res.json()) as NotificationRow[];
+  return data ?? [];
+}
+
+export async function readNotification(id: string): Promise<void> {
+  const res = await fetch(`/api/notifications/${id}/read`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+}
+// === ここから追記（lib/api.ts の末尾どこでもOK） ===
+export async function hasApplicants(postId: string): Promise<boolean> {
+  try {
+    const rows = await fetchApplications(postId);
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+// === 追記ここまで ===

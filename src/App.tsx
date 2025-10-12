@@ -7,6 +7,7 @@ import { PostDetail } from './pages/PostDetail';
 import { PostEditor } from './pages/PostEditor';
 import { Chat } from './pages/Chat';
 import { Profile } from './pages/Profile';
+import { ProfileEdit } from './pages/ProfileEdit';
 
 type View =
   | { type: 'home' }
@@ -14,7 +15,8 @@ type View =
   | { type: 'detail'; postId: string }
   | { type: 'editor' }
   | { type: 'chat'; postId: string }
-  | { type: 'profile' };
+  | { type: 'profile' }
+  | { type: 'profileEdit' };
 
 function App() {
   const [view, setView] = useState<View>({ type: 'home' });
@@ -74,7 +76,11 @@ function App() {
         {view.type === 'home' && <HomeTimeline onPostClick={handlePostClick} />}
         {view.type === 'map' && <MapPage onPostClick={handlePostClick} />}
         {view.type === 'profile' && (
-          <Profile onBack={() => setView({ type: 'home' })} />
+          <Profile
+            onBack={() => setView({ type: 'home' })}
+            onChatClick={(postId) => setView({ type: 'chat', postId })}
+            onEdit={() => setView({ type: 'profileEdit' })}
+          />
         )}
         {view.type === 'detail' && (
           <PostDetail
@@ -93,8 +99,11 @@ function App() {
         {view.type === 'chat' && (
           <Chat
             postId={view.postId}
-            onBack={() => setView({ type: 'detail', postId: view.postId })}
+            onBack={() => setView({ type: 'profile' })}  // ← ここを profile に
           />
+        )}
+        {view.type === 'profileEdit' && (
+          <ProfileEdit onBack={() => setView({ type: 'profile' })} />
         )}
       </main>
 

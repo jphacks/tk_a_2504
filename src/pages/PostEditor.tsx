@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { createPost, fetchGenres } from '../lib/api';
 import { AiWritingPanel } from '../components/AiWritingPanel';
+import AddressInput from '../components/AddressInput';
 import type { Genre } from '../types';
 
 interface PostEditorProps {
@@ -21,6 +22,8 @@ export function PostEditor({ onBack, onSuccess }: PostEditorProps) {
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [lat, setLat] = useState<number | null>(null);
+  const [lng, setLng] = useState<number | null>(null);
 
   useEffect(() => {
     fetchGenres().then(setGenres);
@@ -45,6 +48,9 @@ export function PostEditor({ onBack, onSuccess }: PostEditorProps) {
       if (isMeet && !address) {
         throw new Error('対面の場合は住所を入力してください');
       }
+      if (isMeet && (lat == null || lng == null)) {
+        throw new Error('住所候補から選択して位置を確定してください')
+      }
       if (selectedGenres.length === 0) {
         throw new Error('ジャンルを1つ以上選択してください');
       }
@@ -54,8 +60,8 @@ export function PostEditor({ onBack, onSuccess }: PostEditorProps) {
         description,
         is_meet: isMeet,
         address: isMeet ? address : undefined,
-        lat: isMeet ? 35.6812 : undefined,
-        lng: isMeet ? 139.7671 : undefined,
+        lat: isMeet ? lat! : undefined,
+        lng: isMeet ? lng! : undefined,
         deadline,
         extra_reward: extraReward,
         gender_display: genderDisplay,
@@ -64,12 +70,19 @@ export function PostEditor({ onBack, onSuccess }: PostEditorProps) {
 
       alert('依頼を作成しました！');
       onSuccess();
-    } catch (err: any) {
-      setError(err.message || '作成に失敗しました');
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+         ? err.message
+         : typeof err === 'string'
+         ? err
+         : '作成に失敗しました';
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
   };
+  const meetInvalid = isMeet && (!address || lat == null || lng == null);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -198,14 +211,24 @@ export function PostEditor({ onBack, onSuccess }: PostEditorProps) {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     住所 <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <AddressInput
                     value={address}
-                    onChange={e => setAddress(e.target.value)}
-                    placeholder="例：東京都渋谷区..."
-                    required={isMeet}
+                    onChange={(v) => {
+                      setAddress(v);
+                      setLat(null);
+                      setLng(null);
+                    }}
+                    onSelect={({ formatted, lat, lng }) => {
+                      setAddress(formatted);
+                      setLat(lat);
+                      setLng(lng);
+                    }}
+                    placeholder="例：東京都渋谷区…（候補から選択）"
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
+                  <p className="text-sm text-gray-500 mt-1">
+                    ※ 候補から選択すると位置が確定します
+                  </p>
                 </div>
               )}
 
@@ -247,10 +270,9 @@ export function PostEditor({ onBack, onSuccess }: PostEditorProps) {
                   <p className="text-sm text-red-800">{error}</p>
                 </div>
               )}
-
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || meetInvalid}
                 className="w-full py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {submitting ? '作成中...' : '依頼を作成'}

@@ -1,3 +1,4 @@
+# ---- Logs ----
 logs
 *.log
 npm-debug.log*
@@ -6,13 +7,16 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# ---- Node.js ----
 node_modules
 dist
 dist-ssr
 *.local
 
+# ---- VSCode / IDE ----
 .vscode/*
 !.vscode/extensions.json
+!.vscode/tasks.json
 .idea
 .DS_Store
 *.suo
@@ -20,17 +24,36 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.env
 
-__pycache__/
+# ---- Environment ----
+.env*
+
+# ---- Python ----
+# 仮想環境
+venv/
+# Pythonバイトコードキャッシュ
+**/__pycache__/
 *.pyc
 *.pyo
-*.pyd__pycache__/
+*.pyd
+# Pythonビルド出力
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+*.whl
 
-# Python caches
-__pycache__/
-*.pyc
+# ---- Mac OS ----
+*.DS_Store
+.AppleDouble
+.LSOverride
 
-# Python caches
-__pycache__/
-*.pyc

@@ -96,7 +96,7 @@ function App() {
         {view.type === 'chat' && (
           <Chat
             postId={view.postId}
-            onBack={() => setView({ type: 'detail', postId: view.postId })}
+            onBack={() => setView({ type: 'profile' })}  // ← ここを profile に
           />
         )}
       </main>

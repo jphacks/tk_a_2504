@@ -1,12 +1,40 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Send, Star } from 'lucide-react';
-import { fetchChatMessages, sendMessage, fetchPostById, completePost, submitRating } from '../lib/api';
+import {
+  fetchChatMessages,
+  sendMessage,
+  fetchPostById,
+  completePost,
+  submitRating,
+} from '../lib/api';
 import { getCurrentUser } from '../lib/auth';
 import type { Message, Post, AuthResponse } from '../types';
 
 interface ChatProps {
   postId: string;
   onBack: () => void;
+}
+
+/* --- 安全ユーティリティ --- */
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null;
+}
+function getUserIdSafe(u: AuthResponse | null): string | null {
+  if (!u) return null;
+  const anyU = u as unknown;
+  if (!isObject(anyU)) return null;
+  const obj = anyU as Record<string, unknown>;
+  const maybeUser = obj.user;
+  if (isObject(maybeUser) && typeof (maybeUser as Record<string, unknown>).id === 'string') {
+    return (maybeUser as { id: string }).id;
+  }
+  if (typeof obj.id === 'string') return obj.id as string;
+  return null;
+}
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try { return JSON.stringify(err); } catch { return 'エラーが発生しました'; }
 }
 
 export function Chat({ postId, onBack }: ChatProps) {
@@ -19,26 +47,30 @@ export function Chat({ postId, onBack }: ChatProps) {
   const [ratingScore, setRatingScore] = useState(5);
   const [ratingComment, setRatingComment] = useState('');
 
+  const userId = getUserIdSafe(user);
+
   useEffect(() => {
-    getCurrentUser().then(setUser);
-    fetchPostById(postId).then(setPost);
+    getCurrentUser().then(setUser).catch(() => setUser(null));
+    fetchPostById(postId).then(setPost).catch(() => setPost(null));
     loadMessages();
+    // 任意: ポーリングしたければここで setInterval(loadMessages, 10_000)
   }, [postId]);
 
   const loadMessages = () => {
-    fetchChatMessages(postId).then(setMessages);
+    fetchChatMessages(postId)
+      .then(setMessages)
+      .catch(() => setMessages([])); // 404等でも落とさない
   };
 
   const handleSend = async () => {
     if (!newMessage.trim() || sending) return;
-
     setSending(true);
     try {
       await sendMessage(postId, newMessage);
       setNewMessage('');
       loadMessages();
-    } catch (error: any) {
-      alert(error.message || 'メッセージの送信に失敗しました');
+    } catch (e) {
+      alert(getErrorMessage(e) || 'メッセージの送信に失敗しました');
     } finally {
       setSending(false);
     }
@@ -46,38 +78,36 @@ export function Chat({ postId, onBack }: ChatProps) {
 
   const handleComplete = async () => {
     if (!confirm('依頼を完了しますか？')) return;
-
     try {
       await completePost(postId);
       setShowRating(true);
-    } catch (error: any) {
-      alert(error.message || '完了処理に失敗しました');
+    } catch (e) {
+      alert(getErrorMessage(e) || '完了処理に失敗しました');
     }
   };
 
   const handleSubmitRating = async () => {
-    if (!post || !user) return;
+    if (!post || !userId) return;
 
-    const rateeId = post.owner_id === user.user.id
-      ? messages[0]?.sender_id
-      : post.owner_id;
+    // 依頼主なら最初の送信者（相手）を、受け手なら依頼主を評価
+    const rateeId =
+      post.owner_id === userId ? messages[0]?.sender_id ?? null : post.owner_id;
 
     if (!rateeId) {
       alert('評価対象が見つかりません');
       return;
     }
-
     try {
       await submitRating(postId, rateeId, ratingScore, ratingComment);
       alert('評価を送信しました！');
       setShowRating(false);
       window.location.reload();
-    } catch (error: any) {
-      alert(error.message || '評価の送信に失敗しました');
+    } catch (e) {
+      alert(getErrorMessage(e) || '評価の送信に失敗しました');
     }
   };
 
-  if (!post || !user) {
+  if (!post || !userId) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
         <p className="text-center text-gray-600">読み込み中...</p>
@@ -85,7 +115,7 @@ export function Chat({ postId, onBack }: ChatProps) {
     );
   }
 
-  const isOwner = user.user.id === post.owner_id;
+  const isOwner = userId === post.owner_id;
   const isClosed = post.status === 'COMPLETED';
 
   return (
@@ -101,37 +131,30 @@ export function Chat({ postId, onBack }: ChatProps) {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="p-6 border-b border-gray-100">
           <h1 className="text-xl font-bold text-gray-900 mb-2">{post.title}</h1>
-          <p className="text-sm text-gray-600">
-            {isOwner ? '受け手' : '依頼主'}とのチャット
-          </p>
+          <p className="text-sm text-gray-600">{isOwner ? '受け手' : '依頼主'}とのチャット</p>
         </div>
 
         <div className="h-[500px] overflow-y-auto p-6 space-y-4">
           {messages.length === 0 ? (
             <p className="text-center text-gray-600">メッセージはまだありません</p>
           ) : (
-            messages.map(message => {
-              const isMine = message.sender_id === user.user.id;
+            messages.map((message) => {
+              const isMine = message.sender_id === userId;
               return (
-                <div
-                  key={message.id}
-                  className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
-                >
+                <div key={message.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                   <div className={`flex gap-3 max-w-[70%] ${isMine ? 'flex-row-reverse' : ''}`}>
                     <img
                       src={
                         message.sender?.icon_url ||
                         `https://api.dicebear.com/7.x/avataaars/svg?seed=${message.sender_id}`
                       }
-                      alt={message.sender?.name}
+                      alt={message.sender?.name ?? 'ユーザー'}
                       className="w-10 h-10 rounded-full flex-shrink-0"
                     />
                     <div>
                       <div
                         className={`px-4 py-3 rounded-2xl ${
-                          isMine
-                            ? 'bg-teal-600 text-white'
-                            : 'bg-gray-100 text-gray-900'
+                          isMine ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-900'
                         }`}
                       >
                         <p className="text-sm">{message.text}</p>
@@ -156,8 +179,8 @@ export function Chat({ postId, onBack }: ChatProps) {
               <input
                 type="text"
                 value={newMessage}
-                onChange={e => setNewMessage(e.target.value)}
-                onKeyPress={e => e.key === 'Enter' && handleSend()}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="メッセージを入力..."
                 className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
@@ -192,21 +215,13 @@ export function Chat({ postId, onBack }: ChatProps) {
             <h2 className="text-2xl font-bold text-gray-900 mb-6">相手を評価</h2>
 
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-3">
-                評価 (1-5)
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-3">評価 (1-5)</label>
               <div className="flex gap-2 justify-center">
-                {[1, 2, 3, 4, 5].map(score => (
-                  <button
-                    key={score}
-                    onClick={() => setRatingScore(score)}
-                    className="p-2"
-                  >
+                {[1, 2, 3, 4, 5].map((score) => (
+                  <button key={score} onClick={() => setRatingScore(score)} className="p-2">
                     <Star
                       className={`w-8 h-8 ${
-                        score <= ratingScore
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-gray-300'
+                        score <= ratingScore ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
                       }`}
                     />
                   </button>
@@ -215,12 +230,10 @@ export function Chat({ postId, onBack }: ChatProps) {
             </div>
 
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                コメント
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">コメント</label>
               <textarea
                 value={ratingComment}
-                onChange={e => setRatingComment(e.target.value)}
+                onChange={(e) => setRatingComment(e.target.value)}
                 rows={4}
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
               />

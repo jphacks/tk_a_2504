@@ -81,6 +81,7 @@ TasukeAiは、「助けたい人」と「助けてほしい人」がつながる
 * Tailwind CSS – デザインを簡潔に記述するためのCSSフレームワーク。
 * @supabase/supabase-js – フロントエンドからSupabase APIを呼び出すクライアントライブラリ。
 * lucide-react – UIアイコンの表示に使用。
+* PyTorch – AI機能を実装。
 
 #### デバイス
 * Webブラウザ（PC)
